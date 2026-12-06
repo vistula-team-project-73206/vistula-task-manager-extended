@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Statistics — Vistula Task Manager Extended</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>Task Statistics</h1>
+            <p class="subtitle">Live analytics calculated dynamically from Supabase REST API</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-link">Tasks</a>
+            <a href="statistics.html" class="nav-link active">Statistics</a>
+            <a href="info.json" class="nav-link" target="_blank">info.json</a>
+        </nav>
+    </header>
+
+    <div id="banner" class="banner"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+        <p class="subtitle">
+            Implemented by Contributor Student ID: <strong>73206</strong> (Lwandile Nonhle Sibanda)
+        </p>
+        <button type="button" id="refreshStatsBtn">Refresh Statistics</button>
+    </div>
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value" id="totalTasks">-</div>
+            <div class="stat-label">Total Tasks</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="completedTasks">-</div>
+            <div class="stat-label">Completed Tasks</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="incompleteTasks">-</div>
+            <div class="stat-label">Incomplete Tasks</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="completionRate">-</div>
+            <div class="stat-label">Completion Percentage</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Tasks per Category</h2>
+        <table class="category-stats-table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Task Count</th>
+                </tr>
+            </thead>
+            <tbody id="categoryStatsBody">
+                <tr><td colspan="2" style="color:var(--muted);">Loading statistics...</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        <span>Statistics Contributor ID: <strong>73206</strong></span>
+        <span>Repository Owner ID: <strong>73704</strong></span>
+    </footer>
+</div>
+
+<script>
+    const bannerEl = document.getElementById("banner");
+    const refreshBtn = document.getElementById("refreshStatsBtn");
+
+    function showBanner(message, type = "success", sticky = false) {
+        bannerEl.textContent = message;
+        bannerEl.className = `banner show ${type}`;
+        if (!sticky) {
+            setTimeout(() => { bannerEl.className = "banner"; }, 3500);
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = String(text ?? "");
+        return div.innerHTML;
+    }
+
+    async function loadStatistics(showSuccessToast = false) {
+        try {
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = "Refreshing...";
+
+            const cfgRes = await fetch("config.json", { cache: "no-store" });
+            if (!cfgRes.ok) throw new Error("Failed to load config.json");
+            const cfg = await cfgRes.json();
+
+            const baseUrl = (cfg.supabaseUrl || "").replace(/\/+$/, "");
+            const anonKey = cfg.supabaseAnonKey || "";
+
+            if (!baseUrl || !anonKey || baseUrl.includes("YOUR_PROJECT_REF") || anonKey.includes("YOUR_SUPABASE")) {
+                showBanner("Supabase is not configured yet in config.json.", "warning", true);
+                return;
+            }
+
+            const headers = {
+                "apikey": anonKey,
+                "Authorization": `Bearer ${anonKey}`
+            };
+
+            const [catRes, taskRes] = await Promise.all([
+                fetch(`${baseUrl}/rest/v1/categories?select=*&order=id.asc`, { headers }),
+                fetch(`${baseUrl}/rest/v1/tasks?select=*,categories(name)`, { headers })
+            ]);
+
+            if (!catRes.ok || !taskRes.ok) {
+                throw new Error("Failed to retrieve data from Supabase REST API.");
+            }
+
+            const categories = await catRes.json();
+            const tasks = await taskRes.json();
+
+            const total = tasks.length;
+            const completed = tasks.filter(t => Boolean(t.completed)).length;
+            const incomplete = total - completed;
+            const percentage = total === 0 ? 0 : ((completed / total) * 100);
+
+            document.getElementById("totalTasks").textContent = total;
+            document.getElementById("completedTasks").textContent = completed;
+            document.getElementById("incompleteTasks").textContent = incomplete;
+            document.getElementById("completionRate").textContent = `${percentage.toFixed(1)}%`;
+
+            // Count tasks per category dynamically (including categories with 0 tasks)
+            const countsByCategoryId = new Map();
+            categories.forEach(c => countsByCategoryId.set(c.id, { name: c.name, count: 0 }));
+
+            tasks.forEach(t => {
+                if (countsByCategoryId.has(t.category_id)) {
+                    countsByCategoryId.get(t.category_id).count += 1;
+                } else {
+                    const fallbackName = t.categories?.name || "Uncategorized";
+                    const key = `other-${fallbackName}`;
+                    if (!countsByCategoryId.has(key)) {
+                        countsByCategoryId.set(key, { name: fallbackName, count: 0 });
+                    }
+                    countsByCategoryId.get(key).count += 1;
+                }
+            });
+
+            const tbody = document.getElementById("categoryStatsBody");
+            if (countsByCategoryId.size === 0) {
+                tbody.innerHTML = `<tr><td colspan="2" style="color:var(--muted);">No categories found.</td></tr>`;
+            } else {
+                tbody.innerHTML = Array.from(countsByCategoryId.values())
+                    .map(entry => `
+                        <tr>
+                            <td><span class="category-pill">${escapeHtml(entry.name)}</span></td>
+                            <td><strong>${entry.count}</strong></td>
+                        </tr>
+                    `)
+                    .join("");
+            }
+
+            if (showSuccessToast) {
+                showBanner("Statistics refreshed from Supabase.", "success");
+            }
+        } catch (err) {
+            showBanner(err.message, "error", true);
+        } finally {
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = "Refresh Statistics";
+        }
+    }
+
+    refreshBtn.addEventListener("click", () => loadStatistics(true));
+    loadStatistics(false);
+</script>
+</body>
+</html>
