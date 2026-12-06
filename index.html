@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vistula Task Manager Extended</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>Vistula Task Manager Extended</h1>
+            <p class="subtitle">Relational Tasks &amp; Categories powered by Supabase REST API</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-link active">Tasks</a>
+            <a href="statistics.html" class="nav-link">Statistics</a>
+            <a href="info.json" class="nav-link" target="_blank">info.json</a>
+        </nav>
+    </header>
+
+    <div id="banner" class="banner"></div>
+
+    <div class="layout-grid">
+        <!-- Left Column: Categories & Create Task -->
+        <aside>
+            <section class="panel">
+                <h2>Categories</h2>
+                <form id="categoryForm" class="inline-form">
+                    <input type="text" id="categoryNameInput" placeholder="New category name..." required />
+                    <button type="submit">Add</button>
+                </form>
+                <div id="categoryList" class="category-list"></div>
+            </section>
+
+            <section class="panel">
+                <h2>Create New Task</h2>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label for="taskTitle">Title *</label>
+                        <input type="text" id="taskTitle" placeholder="e.g. Submit database lab" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="taskDescription">Description</label>
+                        <textarea id="taskDescription" placeholder="Optional details..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskCategory">Category *</label>
+                        <select id="taskCategory" required></select>
+                    </div>
+                    <button type="submit" style="width:100%;">Create Task</button>
+                </form>
+            </section>
+        </aside>
+
+        <!-- Right Column: Filters & Task List -->
+        <main>
+            <section class="panel">
+                <h2>Tasks</h2>
+                <div class="filters-bar">
+                    <div>
+                        <label for="filterCategory" style="display:block;font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:0.25rem;">Filter by Category</label>
+                        <select id="filterCategory">
+                            <option value="all">All Categories</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filterStatus" style="display:block;font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:0.25rem;">Filter by Status</label>
+                        <select id="filterStatus">
+                            <option value="all">All Statuses</option>
+                            <option value="false">Incomplete Only</option>
+                            <option value="true">Completed Only</option>
+                        </select>
+                    </div>
+                    <button type="button" id="resetFiltersBtn" class="outline">Reset</button>
+                </div>
+
+                <div id="taskList" class="task-list">
+                    <div class="empty-state">Loading tasks...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer>
+        <span>Student ID: <strong>73704</strong> (Ndayishimiye Birezi Prince)</span>
+        <span>Course: Team Project – IT</span>
+    </footer>
+</div>
+
+<!-- Edit Task Modal -->
+<div id="editModal" class="modal-backdrop">
+    <div class="modal">
+        <h2 style="margin-bottom:1rem;">Edit Task</h2>
+        <form id="editTaskForm">
+            <input type="hidden" id="editTaskId" />
+            <div class="form-group">
+                <label for="editTaskTitle">Title *</label>
+                <input type="text" id="editTaskTitle" required />
+            </div>
+            <div class="form-group">
+                <label for="editTaskDescription">Description</label>
+                <textarea id="editTaskDescription"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="editTaskCategory">Category *</label>
+                <select id="editTaskCategory" required></select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:0.5rem;">
+                <input type="checkbox" id="editTaskCompleted" />
+                <label for="editTaskCompleted" style="margin:0;cursor:pointer;">Mark as completed</label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="cancelEditBtn" class="outline">Cancel</button>
+                <button type="submit">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
